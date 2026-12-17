@@ -1,3 +1,121 @@
-fn main() {
-    println!("Hello, world!");
+use macroquad::{input, prelude::*};
+
+const SCREEN_WIDTH: i32 = 800;
+const SCREEN_HEIGHT: i32 = 800;
+const CELL_SIZE: i32 = 20;
+const GRID_WIDTH: i32 = SCREEN_WIDTH / CELL_SIZE;
+const GRID_HEIGHT: i32 = SCREEN_HEIGHT / CELL_SIZE;
+
+fn window_conf() -> Conf {
+    Conf {
+        window_title: String::from("Conway's Game of Life"),
+        window_width: SCREEN_WIDTH,
+        window_height: SCREEN_HEIGHT,
+        window_resizable: false,
+        ..Default::default()
+    }
+}
+
+fn draw_grid(grid: &[Vec<bool>]) {
+    for y in 0..GRID_HEIGHT {
+        for x in 0..GRID_WIDTH {
+            let color = if grid[y as usize][x as usize] {
+                Color::from_hex(0xFF00FF)
+            } else {
+                Color::from_hex(0xCCCCCC)
+            };
+            draw_rectangle(
+                (x * CELL_SIZE) as f32,
+                (y * CELL_SIZE) as f32,
+                CELL_SIZE as f32,
+                CELL_SIZE as f32,
+                BLACK,
+            );
+            draw_rectangle(
+                (x * CELL_SIZE) as f32,
+                (y * CELL_SIZE) as f32,
+                CELL_SIZE as f32 * 0.95,
+                CELL_SIZE as f32 * 0.95,
+                color,
+            );
+        }
+    }
+}
+
+fn tick(grid: &[Vec<bool>]) -> Vec<Vec<bool>> {
+    let mut ret_grid = vec![vec![false; GRID_WIDTH as usize]; GRID_HEIGHT as usize];
+
+    for y in 0..GRID_HEIGHT {
+        for x in 0..GRID_WIDTH {
+            let is_alive = grid[y as usize][x as usize];
+            let neighbors = check_neighbor_count(x, y, grid);
+            ret_grid[y as usize][x as usize] =
+                matches!((is_alive, neighbors), (true, 2) | (true, 3) | (false, 3))
+        }
+    }
+    ret_grid
+}
+
+fn check_neighbor_count(x: i32, y: i32, grid: &[Vec<bool>]) -> i32 {
+    let directions = [
+        (-1, 1),
+        (-1, 0),
+        (-1, -1),
+        (0, 1),
+        (0, -1),
+        (1, 1),
+        (1, 0),
+        (1, -1),
+    ];
+    let mut alive_cells = 0;
+    for dir in directions {
+        if is_cell_alive((x + dir.0, y + dir.1), grid) {
+            alive_cells += 1;
+        }
+    }
+    alive_cells
+}
+
+fn is_cell_alive(tp: (i32, i32), grid: &[Vec<bool>]) -> bool {
+    if tp.0 < 0 || tp.0 >= GRID_WIDTH || tp.1 < 0 || tp.1 >= GRID_HEIGHT {
+        return false;
+    }
+    grid[tp.1 as usize][tp.0 as usize]
+}
+#[macroquad::main(window_conf)]
+async fn main() {
+    let mut auto_tick = false;
+    let tick_rate = 0.3;
+    let mut timer = 0.0;
+
+    let mut current_grid = vec![vec![false; GRID_WIDTH as usize]; GRID_HEIGHT as usize];
+    current_grid[10][10] = true;
+    current_grid[11][10] = true;
+    current_grid[12][10] = true;
+
+    loop {
+        timer += get_frame_time();
+        if auto_tick {
+            while timer >= tick_rate {
+                timer -= tick_rate;
+                let next_grid = tick(&current_grid);
+                current_grid = next_grid;
+            }
+        }
+        if input::is_key_pressed(KeyCode::Escape) {
+            break;
+        }
+        if input::is_key_pressed(KeyCode::Space) {
+            let next_grid = tick(&current_grid);
+            current_grid = next_grid;
+        }
+        if input::is_key_pressed(KeyCode::A) {
+            auto_tick = !auto_tick;
+        }
+
+        clear_background(Color::from_hex(0xFFFFFF));
+        draw_grid(&current_grid);
+        draw_fps();
+        next_frame().await;
+    }
 }
