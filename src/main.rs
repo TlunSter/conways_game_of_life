@@ -85,17 +85,35 @@ fn is_cell_alive(tp: (i32, i32), grid: &[Vec<bool>]) -> bool {
 #[macroquad::main(window_conf)]
 async fn main() {
     let mut auto_tick = false;
-    let tick_rate = 0.3;
+    let tick_rate = 0.1;
     let mut timer = 0.0;
 
     let mut current_grid = vec![vec![false; GRID_WIDTH as usize]; GRID_HEIGHT as usize];
-    current_grid[10][10] = true;
-    current_grid[11][10] = true;
-    current_grid[12][10] = true;
+    let trues = vec![
+        (5, 5),
+        (5, 6),
+        (5, 7),
+        (4, 7),
+        (3, 6),
+    ];
+    //for (x, y) in trues {
+    //   current_grid[y][x] = true;
+    //}
 
     loop {
-        timer += get_frame_time();
+        let (mouse_x, mouse_y) = mouse_position(); 
+        
+        if is_mouse_button_pressed(MouseButton::Left) {
+            let grid_mouse_x = (mouse_x / CELL_SIZE as f32) as i32;
+            let grid_mouse_y = (mouse_y / CELL_SIZE as f32) as i32;
+            if grid_mouse_x >= 0 && grid_mouse_x < GRID_WIDTH && grid_mouse_y >= 0 && grid_mouse_y < GRID_HEIGHT {
+                current_grid[grid_mouse_y as usize][grid_mouse_x as usize] = !current_grid[grid_mouse_y as usize][grid_mouse_x as usize];
+            }
+        }
+
+
         if auto_tick {
+            timer += get_frame_time();
             while timer >= tick_rate {
                 timer -= tick_rate;
                 let next_grid = tick(&current_grid);
